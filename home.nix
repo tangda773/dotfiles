@@ -61,6 +61,7 @@ in
     p7zip
     wget
     tldr
+    devenv
 
     nodejs_22
     pnpm
