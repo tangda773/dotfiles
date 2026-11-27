@@ -37,5 +37,17 @@
         # Optionally use extraSpecialArgs
         # to pass through arguments to home.nix
       };
+
+      homeConfigurations."kuangta" = home-manager.lib.homeManagerConfiguration {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        extraSpecialArgs = { inherit inputs; };
+        modules = [
+          ./home.nix
+          {
+            home.username = nixpkgs.lib.mkForce "kuangta";
+            home.homeDirectory = nixpkgs.lib.mkForce "/home/kuangta";
+          }
+        ];
+      };
     };
 }
