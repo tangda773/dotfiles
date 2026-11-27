@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Set up THIS machine from the dotfiles repo:
 #   1. install system packages from packages/<distro>.txt with the distro package manager
-#   2. home-manager switch --flake <repo>#<config>
+#   2. install system/nix.conf as /etc/nix/nix.conf and restart nix-daemon
+#   3. home-manager switch --flake <repo>#<config>
 #
 # Not to be confused with `deploy` (deploy/deploy.sh), which rsyncs a project to a REMOTE host.
 #
 # Usage: scripts/local-setup.sh [options]
 #   -n, --dry-run        print the commands without running them
 #   --packages-only      only install system packages
+#   --nix-only           only install /etc/nix/nix.conf
 #   --home-only          only run home-manager switch
 #   -c, --config NAME    homeConfigurations name (default: $USER)
 #   -h, --help           show this help
@@ -18,11 +20,14 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HM_CONFIG="${USER:-$(id -un)}"
 DRY_RUN=0
 DO_PACKAGES=1
+DO_NIX=1
 DO_HOME=1
 
 die() { printf 'local-setup: %s\n' "$*" >&2; exit 1; }
 info() { printf '==> %s\n' "$*"; }
 usage() { sed -n '2,/^$/{s/^# \{0,1\}//;p}' "${BASH_SOURCE[0]}"; }
+
+only() { DO_PACKAGES=0 DO_NIX=0 DO_HOME=0; printf -v "$1" 1; }
 
 run() {
   printf '+ %s\n' "$*"
@@ -32,8 +37,9 @@ run() {
 while (($#)); do
   case "$1" in
   -n | --dry-run) DRY_RUN=1 ;;
-  --packages-only) DO_HOME=0 ;;
-  --home-only) DO_PACKAGES=0 ;;
+  --packages-only) only DO_PACKAGES ;;
+  --nix-only) only DO_NIX ;;
+  --home-only) only DO_HOME ;;
   -c | --config)
     [[ $# -ge 2 ]] || die "$1 needs a value"
     HM_CONFIG="$2"
@@ -87,7 +93,24 @@ install_packages() {
   esac
 }
 
-# ---------- 2. home-manager ----------
+# ---------- 2. nix daemon config ----------
+install_nix_conf() {
+  local src="$REPO/system/nix.conf" dst=/etc/nix/nix.conf
+  [[ -d /etc/nix ]] || { info "skipping nix.conf: /etc/nix not found (install Nix first)"; return 0; }
+  if cmp -s "$src" "$dst"; then
+    info "/etc/nix/nix.conf is up to date"
+    return 0
+  fi
+  info "installing system/nix.conf as $dst"
+  # Keep the installer's original once, so it can be restored by hand.
+  if [[ -e "$dst" && ! -e "$dst.orig" ]]; then
+    run sudo cp -p "$dst" "$dst.orig"
+  fi
+  run sudo install -m 0644 "$src" "$dst"
+  run sudo systemctl restart nix-daemon
+}
+
+# ---------- 3. home-manager ----------
 switch_home() {
   # -b: move a pre-existing unmanaged file (e.g. ~/.config/niri/config.kdl on first run)
   # aside as <file>.hm-bak instead of aborting the switch.
@@ -103,6 +126,7 @@ switch_home() {
   fi
 }
 
-((DO_PACKAGES)) && install_packages
-((DO_HOME)) && switch_home
+if ((DO_PACKAGES)); then install_packages; fi
+if ((DO_NIX)); then install_nix_conf; fi
+if ((DO_HOME)); then switch_home; fi
 info "done$( ((DRY_RUN)) && echo ' (dry run, nothing changed)')"

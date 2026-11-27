@@ -20,7 +20,9 @@ deploy/                 `deploy`: rsync a project to a REMOTE host (see deploy/R
 niri/config.kdl         niri compositor config
 nvim/                   Neovim config (lazy.nvim)
 packages/<distro>.txt   system packages for scripts/local-setup.sh
-scripts/local-setup.sh  set up THIS machine: system packages + home-manager switch
+system/nix.conf         /etc/nix/nix.conf (nix daemon settings), installed by scripts/local-setup.sh
+starship.toml           starship prompt (vendored bracketed-segments preset)
+scripts/local-setup.sh  set up THIS machine: system packages + nix.conf + home-manager switch
 ```
 
 ## Setting up a machine
@@ -46,18 +48,20 @@ scripts/local-setup.sh  set up THIS machine: system packages + home-manager swit
 ```sh
 cd ~/dotfiles
 scripts/local-setup.sh -n     # dry run: print the commands only
-scripts/local-setup.sh        # install system packages, then home-manager switch
+scripts/local-setup.sh        # system packages, /etc/nix/nix.conf, then home-manager switch
 ```
 
-It does two things:
+It does three things:
 
 1. Installs `packages/<distro>.txt` with the distro package manager. On Arch/Manjaro this is `sudo pacman -S --needed -`, so packages already installed are skipped and reruns are safe.
-2. Runs `home-manager switch -b hm-bak --flake ~/dotfiles#$USER`. If `home-manager` is not installed yet, it uses `nix run home-manager/master` instead.
+2. Installs `system/nix.conf` as `/etc/nix/nix.conf` and restarts `nix-daemon`, skipped when the file is already identical. The installer's original is kept once as `/etc/nix/nix.conf.orig`. It trusts `@wheel` (so flakes and devenv can add binary caches) and turns on `auto-optimise-store`.
+3. Runs `home-manager switch -b hm-bak --flake ~/dotfiles#$USER`. If `home-manager` is not installed yet, it uses `nix run home-manager/master` instead.
 
 | Option              | Description                                   |
 |---------------------|-----------------------------------------------|
 | `-n, --dry-run`     | print the commands without running them       |
 | `--packages-only`   | only install system packages                  |
+| `--nix-only`        | only install `/etc/nix/nix.conf`              |
 | `--home-only`       | only run `home-manager switch`                |
 | `-c, --config NAME` | `homeConfigurations` name (default: `$USER`)  |
 | `-h, --help`        | show help                                     |
