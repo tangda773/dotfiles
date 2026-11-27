@@ -175,13 +175,9 @@ in
   programs.starship = {
     enable = true;
     enableZshIntegration = false;
-    settings = fromTOML (
-      builtins.readFile (
-        pkgs.runCommand "starship-bracketed.toml" { } ''
-          ${pkgs.starship}/bin/starship preset bracketed-segments -o $out
-        ''
-      )
-    );
+    # Generated once with `starship preset bracketed-segments -o starship.toml`;
+    # vendored to avoid import-from-derivation.
+    settings = fromTOML (builtins.readFile ./starship.toml);
   };
 
   programs.direnv = {
@@ -236,6 +232,19 @@ in
     enable = true;
     enableCompletion = true;
 
+    # Load order (initContent mkOrder): compinit 570 -> our plugin block 600
+    # (zsh-vi-mode, oh-my-zsh bits, fzf-tab) -> autosuggestions 700 ->
+    # syntax-highlighting 1200 -> history-substring-search 1250.
+    # fzf-tab must load after compinit but before widget-wrapping plugins.
+    autosuggestion.enable = true;
+    syntaxHighlighting.enable = true;
+    historySubstringSearch = {
+      enable = true;
+      # Bound in zvm_after_init instead: zsh-vi-mode resets keymaps on init.
+      searchUpKey = [ ];
+      searchDownKey = [ ];
+    };
+
     history = {
       size = 50000;
       save = 50000;
@@ -248,7 +257,7 @@ in
     };
 
     initContent = lib.mkMerge [
-      ''
+      (lib.mkOrder 600 ''
           setopt interactive_comments
 
           [[ -f ~/.zsh/secrets.zsh ]] && source ~/.zsh/secrets.zsh
@@ -307,11 +316,7 @@ in
           source ${omz}/plugins/command-not-found/command-not-found.plugin.zsh
 
           source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
-          source ${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
-
-          source ${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-          source ${pkgs.zsh-history-substring-search}/share/zsh-history-substring-search/zsh-history-substring-search.plugin.zsh
-      ''
+      '')
 
       (lib.mkAfter ''
         eval "$(starship init zsh)"

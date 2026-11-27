@@ -21,14 +21,11 @@ let
   system = pkgs.stdenv.hostPlatform.system;
 
   # Verify output names with:
-  #   nix flake show github:Gaurav-Gosain/tuios
   #   nix flake show github:dmtrKovalenko/fff.nvim
-  tuios = inputs.tuios.packages.${system}.default;
+  # tuios itself (used by the tuios-tml skill) is installed in home.nix.
   fff-mcp = inputs.fff.packages.${system}.fff-mcp;
 in
 {
-  home.packages = [ tuios ];
-
   programs.claude-code = {
     enable = true;
     package = pkgs.claude-code;
