@@ -1,0 +1,143 @@
+# dotfiles
+
+Personal Linux setup, managed with [Home Manager](https://github.com/nix-community/home-manager) as a Nix flake on a regular (non-NixOS) distro.
+
+The split is deliberate:
+
+- **Distro package manager** (pacman on Arch/Manjaro) installs anything that needs PAM, GPU drivers, system services or session files: niri, the DMS shell, fcitx5 and its GTK/Qt modules, the terminal.
+- **Home Manager** owns user-level tools and config: shell, editor, CLI tools, fonts, dotfiles.
+
+`scripts/local-setup.sh` runs both in order.
+
+## Layout
+
+```
+flake.nix               flake inputs and homeConfigurations
+home.nix                main Home Manager module
+claude.nix              Claude Code settings, skills and MCP servers
+claude/skills/          Claude Code skills linked into ~/.claude/skills
+deploy/                 `deploy`: rsync a project to a REMOTE host (see deploy/README.md)
+niri/config.kdl         niri compositor config
+nvim/                   Neovim config (lazy.nvim)
+packages/<distro>.txt   system packages for scripts/local-setup.sh
+scripts/local-setup.sh  set up THIS machine: system packages + home-manager switch
+```
+
+## Setting up a machine
+
+### Prerequisites
+
+1. Nix with flakes enabled ([installer](https://nixos.org/download/)).
+2. Clone the repo to **`~/dotfiles`**. The path matters: `nvim/` and `niri/config.kdl` are linked from there directly (see [Live-edited configs](#live-edited-configs)).
+
+   ```sh
+   git clone git@github.com:tangda773/dotfiles.git ~/dotfiles
+   ```
+
+3. A `homeConfigurations` entry for your login user in `flake.nix`. Existing ones:
+
+   | Name          | Home directory     |
+   |---------------|--------------------|
+   | `kuangtatang` | `/home/kuangtatang` |
+   | `kuangta`     | `/home/kuangta`    |
+
+### Run the local setup
+
+```sh
+cd ~/dotfiles
+scripts/local-setup.sh -n     # dry run: print the commands only
+scripts/local-setup.sh        # install system packages, then home-manager switch
+```
+
+It does two things:
+
+1. Installs `packages/<distro>.txt` with the distro package manager. On Arch/Manjaro this is `sudo pacman -S --needed -`, so packages already installed are skipped and reruns are safe.
+2. Runs `home-manager switch -b hm-bak --flake ~/dotfiles#$USER`. If `home-manager` is not installed yet, it uses `nix run home-manager/master` instead.
+
+| Option              | Description                                   |
+|---------------------|-----------------------------------------------|
+| `-n, --dry-run`     | print the commands without running them       |
+| `--packages-only`   | only install system packages                  |
+| `--home-only`       | only run `home-manager switch`                |
+| `-c, --config NAME` | `homeConfigurations` name (default: `$USER`)  |
+| `-h, --help`        | show help                                     |
+
+Run it from a terminal: pacman reads the package list from stdin and then needs the terminal to ask for confirmation.
+
+`-b hm-bak` matters on the first run: a file that exists but is not yet managed by Home Manager (for example a hand-written `~/.config/niri/config.kdl`) is renamed to `<file>.hm-bak` instead of aborting the switch.
+
+### Day-to-day
+
+After editing `home.nix` or anything it references:
+
+```sh
+nh home switch            # or: home-manager switch --flake ~/dotfiles#$USER
+```
+
+Add `-b hm-bak` if the switch complains that an existing file would be clobbered.
+
+### Adding a system package
+
+Add a line to `packages/arch.txt` (comments after `#` are allowed) and run `scripts/local-setup.sh --packages-only`. Only put packages there that should not come from Nix; user tools go in `home.packages` in `home.nix`.
+
+Other distros: the script already detects Debian/Ubuntu (`apt-get`) and Fedora (`dnf`). Add `packages/debian.txt` or `packages/fedora.txt` with that distro's package names to use them. NixOS is refused on purpose: system packages belong in the NixOS configuration there.
+
+## Live-edited configs
+
+`nvim/` and `niri/config.kdl` are linked with `mkOutOfStoreSymlink`, so `~/.config/...` points straight at the files in `~/dotfiles` rather than at a read-only copy in the Nix store:
+
+- edit them in the repo and the change applies right away (niri reloads its config on save; restart Neovim);
+- no `switch` is needed after editing, only after adding a new link in `home.nix`.
+
+For niri only `config.kdl` is linked, so `~/.config/niri/dms/` stays a normal directory that DMS can write to.
+
+Check a niri change before saving it into the live config:
+
+```sh
+niri validate -c ~/dotfiles/niri/config.kdl
+```
+
+## Desktop
+
+One machine, two sessions picked at login:
+
+- **niri** (Wayland) with **DMS** (Dux Modular Shell, package `dux-shell`) providing the bar, notifications, tray, wallpaper and lock screen. DMS starts from `dms.service`, which is wanted by `niri.service`, so it only runs in the niri session.
+  - `Super+Alt+L` locks the screen through DMS (`dms ipc call lock lock`); swaylock is not used.
+  - Lock-before-suspend and idle timeouts are DMS settings (its settings UI, stored in `~/.config/dms/settings.json`), not managed here.
+- **xfce4** (X11).
+
+### Input method (fcitx5)
+
+fcitx5 starts through XDG autostart (`/etc/xdg/autostart/org.fcitx.Fcitx5.desktop`) in both sessions, so it is not spawned from the niri config.
+
+| Where           | Setting                                  | Why |
+|-----------------|------------------------------------------|-----|
+| `~/.xprofile` (xfce4) | `XMODIFIERS=@im=fcitx` only        | for XIM clients |
+| niri `environment` | `QT_IM_MODULES "wayland;fcitx"`       | Qt uses the Wayland text-input protocol, falling back to fcitx |
+| nowhere         | `GTK_IM_MODULE`, `QT_IM_MODULE`, `SDL_IM_MODULE` | on Wayland fcitx5 warns when these are set; GTK uses text-input-v3 directly |
+
+If old values linger in the systemd user environment (`systemctl --user show-environment | grep IM_MODULE`), clear them once and log in again:
+
+```sh
+systemctl --user unset-environment GTK_IM_MODULE QT_IM_MODULE SDL_IM_MODULE
+```
+
+### Terminal
+
+Alacritty comes from the distro (`/usr/bin/alacritty`); Home Manager only writes its config (`programs.alacritty.package = null`). A wrapper on `PATH` and the desktop entry both unset `WAYLAND_DISPLAY`, so Alacritty always runs under X11/XWayland.
+
+## Remote deploy vs. local setup
+
+| | `scripts/local-setup.sh` | `deploy` |
+|---|---|---|
+| Target | this machine | a remote host over SSH |
+| Does | install system packages, `home-manager switch` | rsync the current project, optionally build/run it there |
+| Run from | `~/dotfiles` | the project you want to deploy |
+| Docs | this file | [`deploy/README.md`](deploy/README.md) |
+
+`deploy` is installed as a command by the `./deploy` Home Manager module; it never touches the local system.
+
+## Not in this repo
+
+- `~/.zsh/secrets.zsh`: sourced by zsh if it exists; keep tokens and other secrets there.
+- `~/.config/dms/`: DMS writes its own settings.
