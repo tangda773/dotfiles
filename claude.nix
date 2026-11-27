@@ -45,6 +45,28 @@ in
       includeCoAuthoredBy = false;
 
       permissions.ask = [ "Bash(git commit:*)" ];
+
+      # Show Claude Code's alerts as desktop popups (DMS is the notification
+      # server on niri), since the terminal bell is easy to miss without
+      # headphones. Notification = needs input / permission; Stop = turn done.
+      hooks =
+        let
+          notify = urgency: fallback: {
+            hooks = [
+              {
+                type = "command";
+                command = ''
+                  ${pkgs.jq}/bin/jq -r '"\(.cwd | split("/") | last)\t\(.message // "${fallback}")"' \
+                    | { IFS=$'\t' read -r dir msg; notify-send -a "Claude Code" -u ${urgency} "Claude Code · $dir" "$msg"; }
+                '';
+              }
+            ];
+          };
+        in
+        {
+          Notification = [ (notify "critical" "需要你的回應") ];
+          Stop = [ (notify "normal" "已完成") ];
+        };
     };
 
     # Attribute-set form: each skill gets its own entry, so ~/.claude/skills
