@@ -29,6 +29,13 @@ in
   home.homeDirectory = "/home/kuangtatang";
   home.stateVersion = "26.05";
 
+  home.file.".xprofile".text = ''
+    # export GTK_IM_MODULE=fcitx
+    # export QT_IM_MODULE=fcitx
+    export XMODIFIERS=@im=fcitx
+    # export SDL_IM_MODULE=fcitx
+  '';
+
   targets.genericLinux.enable = true;
 
   home.sessionVariables = {
