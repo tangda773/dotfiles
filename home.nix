@@ -25,8 +25,6 @@ in
     ./claude.nix
     ./deploy
   ];
-  home.username = "kuangtatang";
-  home.homeDirectory = "/home/kuangtatang";
   home.stateVersion = "26.05";
 
   home.file.".xprofile".text = ''
@@ -62,7 +60,6 @@ in
     fd
     jq
     lsd
-    delta
     zellij
     unzip
     p7zip
@@ -133,8 +130,6 @@ in
     package = null;
 
     settings = {
-      general.working_directory = "/home/kuangtatang";
-
       window = {
         padding = {
           x = 6;
@@ -153,6 +148,20 @@ in
         args = [ "-l" ];
       };
     };
+  };
+
+  programs.git = {
+    enable = true;
+    settings = {
+      # user.email is set per account in flake.nix
+      user.name = "kuangtatang";
+      init.defaultBranch = "main";
+    };
+  };
+
+  programs.delta = {
+    enable = true;
+    enableGitIntegration = true;
   };
 
   programs.fzf = {

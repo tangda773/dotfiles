@@ -1,5 +1,5 @@
 {
-  description = "Home Manager configuration of kuangtatang";
+  description = "Home Manager configuration (kuangtatang, kuangta)";
 
   inputs = {
     # Specify the source of Home Manager and Nixpkgs.
@@ -23,31 +23,27 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+
+      mkHome =
+        username:
+        { gitEmail }:
+        home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          extraSpecialArgs = { inherit inputs; };
+          modules = [
+            ./home.nix
+            {
+              home.username = username;
+              home.homeDirectory = "/home/${username}";
+              programs.git.settings.user.email = gitEmail;
+            }
+          ];
+        };
     in
     {
-      homeConfigurations."kuangtatang" = home-manager.lib.homeManagerConfiguration {
-        inherit pkgs;
-
-        extraSpecialArgs = { inherit inputs; };
-
-        # Specify your home configuration modules here, for example,
-        # the path to your home.nix.
-        modules = [ ./home.nix ];
-
-        # Optionally use extraSpecialArgs
-        # to pass through arguments to home.nix
-      };
-
-      homeConfigurations."kuangta" = home-manager.lib.homeManagerConfiguration {
-        pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        extraSpecialArgs = { inherit inputs; };
-        modules = [
-          ./home.nix
-          {
-            home.username = nixpkgs.lib.mkForce "kuangta";
-            home.homeDirectory = nixpkgs.lib.mkForce "/home/kuangta";
-          }
-        ];
+      homeConfigurations = nixpkgs.lib.mapAttrs mkHome {
+        kuangtatang.gitEmail = "tangda773@gmail.com";
+        kuangta.gitEmail = "kuangtatang@tispace.com";
       };
     };
 }
