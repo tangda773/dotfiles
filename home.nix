@@ -216,6 +216,13 @@ in
 
   xdg.configFile."nvim".source = config.lib.file.mkOutOfStoreSymlink "${dotfiles}/nvim";
 
+  # niri itself is a system package (packages/arch.txt); only its config lives here.
+  # Out-of-store link like nvim: editing niri/config.kdl in the repo is picked up by
+  # niri's live reload without a switch. Only this file is linked, so
+  # ~/.config/niri/dms/ stays a normal writable directory.
+  xdg.configFile."niri/config.kdl".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/niri/config.kdl";
+
   programs.zsh = {
     enable = true;
     enableCompletion = true;
