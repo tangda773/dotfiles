@@ -188,6 +188,24 @@ in
   programs.nh = {
     enable = true;
     flake = "${config.home.homeDirectory}/dotfiles";
+    clean = {
+      enable = true;
+      dates = "weekly";
+      extraArgs = "--keep-since 7d --keep 5";
+    };
+  };
+
+  # Only writes ~/.config/nix/nix.conf; nix itself comes from the system
+  # install (the package is used to validate the generated file).
+  nix = {
+    package = pkgs.nix;
+    settings = {
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      warn-dirty = false;
+    };
   };
 
   programs.neovim = {
@@ -249,7 +267,10 @@ in
       size = 50000;
       save = 50000;
       share = true;
-      ignoreDups = true;
+      # ignoreSpace is on by default: commands starting with a space are not saved.
+      ignoreAllDups = true;
+      expireDuplicatesFirst = true;
+      extended = true; # record timestamps and durations
     };
 
     shellAliases = {

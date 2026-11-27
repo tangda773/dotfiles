@@ -41,6 +41,8 @@
         };
     in
     {
+      formatter.${system} = pkgs.nixfmt-tree;
+
       homeConfigurations = nixpkgs.lib.mapAttrs mkHome {
         kuangtatang.gitEmail = "tangda773@gmail.com";
         kuangta.gitEmail = "kuangtatang@tispace.com";
