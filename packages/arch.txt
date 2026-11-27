@@ -1,0 +1,31 @@
+# System packages installed with pacman by scripts/local-setup.sh (Arch / Manjaro).
+# One package per line; text after # and blank lines are ignored.
+# These need PAM, GPU drivers, system services or session files, so they come
+# from the distro, not from Nix. User tools belong in home.nix instead.
+
+# niri (Wayland session)
+niri
+xwayland-satellite
+xdg-desktop-portal-gnome
+xdg-desktop-portal-gtk
+fuzzel           # Mod+D launcher in niri/config.kdl
+playerctl        # media keys in niri/config.kdl
+
+# DMS (Dux Modular Shell): bar, notifications, tray, wallpaper and lock screen on niri.
+# (Super+Alt+L runs `dms ipc call lock lock`, so swaylock is not needed.)
+# Started by dms.service via ~/.config/systemd/user/niri.service.wants/.
+# quickshell comes in as a dependency of dux-shell.
+dux-shell
+matugen          # wallpaper-based colour scheme
+cava             # audio visualiser
+qt6-multimedia-ffmpeg
+
+# Terminal: home.nix wraps /usr/bin/alacritty, so it must come from the distro
+alacritty
+
+# Input method
+fcitx5
+fcitx5-chewing
+fcitx5-gtk
+fcitx5-qt
+fcitx5-configtool

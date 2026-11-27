@@ -2,6 +2,8 @@
 
 `deploy` is a generic rsync deploy script. It syncs the project directory you are in to a remote Linux machine (a Pi or any host you can SSH into), and can then build or run it there.
 
+> **Not the local setup.** To set up *this* machine from the dotfiles (system packages from `packages/<distro>.txt`, then `home-manager switch`), run `scripts/local-setup.sh` from the repo instead (`-n` for a dry run, `--help` for options). `deploy` never touches the local system.
+
 The flow:
 
 1. **Local build** (optional): run `BUILD_CMD` locally before syncing, e.g. to cross-compile.
