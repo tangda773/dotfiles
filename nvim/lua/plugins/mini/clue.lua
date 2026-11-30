@@ -56,8 +56,6 @@ miniclue.setup({
     { mode = 'n', keys = '<leader>T',      desc = '+terminal' },
     { mode = 'n', keys = '<leader>b',      desc = '+buffer' },
     { mode = 'n', keys = '<leader>w',      desc = '+window' },
-    { mode = 'n', keys = '<leader>a',      desc = '+ai' },
-    { mode = 'n', keys = '<leader>ac',     desc = '+ai-codecompanion' },
     { mode = 'n', keys = '<leader>o',      desc = '+org' },
     { mode = 'n', keys = '<localleader>o', desc = '+org' },
     { mode = 'n', keys = '<leader>p',      desc = '+profiler' },
