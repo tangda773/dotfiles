@@ -306,6 +306,13 @@ in
 
           [[ -f ~/.zsh/secrets.zsh ]] && source ~/.zsh/secrets.zsh
 
+          # devenv's clap-generated _devenv only defines its real completer and
+          # re-runs compdef when autoloaded, so the first Tab completes nothing.
+          # Run it once now so the real completer is bound from the start.
+          if (( $+functions[compdef] )) && autoload +X _devenv 2>/dev/null; then
+            _devenv
+          fi
+
           ZVM_VI_SURROUND_BINDKEY=s-prefix
 
           function zvm_vi_yank_to_clipboard(){
