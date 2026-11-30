@@ -53,7 +53,7 @@ scripts/local-setup.sh        # system packages, /etc/nix/nix.conf, then home-ma
 
 It does three things:
 
-1. Installs `packages/<distro>.txt` with the distro package manager. On Arch/Manjaro this is `sudo pacman -S --needed -`, so packages already installed are skipped and reruns are safe. If `podman` is installed, it then sets up rootless podman: subuid/subgid ranges and the user `podman.socket` (see [Containers](#containers-devenv)).
+1. Installs `packages/<distro>.txt` with the distro package manager. On Arch/Manjaro this is `sudo pacman -S --needed -`, so packages already installed are skipped and reruns are safe. If `podman` is installed, it then sets up rootless podman: subuid/subgid ranges, the user `podman.socket`, and the `/run/docker.sock` link (see [Containers](#containers-devenv)).
 2. Installs `system/nix.conf` as `/etc/nix/nix.conf` and restarts `nix-daemon`, skipped when the file is already identical. The installer's original is kept once as `/etc/nix/nix.conf.orig`. It trusts `@wheel` (so flakes and devenv can add binary caches) and turns on `auto-optimise-store`.
 3. Runs `home-manager switch -b hm-bak --flake ~/dotfiles#$USER`. If `home-manager` is not installed yet, it uses `nix run home-manager/master` instead.
 
@@ -142,9 +142,10 @@ Run it again whenever `home-manager switch` warns that the GPU drivers need an u
 
 `devenv container build|copy|run` ([docs](https://devenv.sh/containers/)) uses `devenv` from `home.nix` and runs images with rootless podman instead of Docker:
 
-- `podman` and `podman-docker` come from the distro (`packages/arch.txt`). Rootless podman needs the setuid `newuidmap`, which Nix cannot provide on a non-NixOS system. `podman-docker` provides the `docker` command that `devenv container run` calls.
-- `home.nix` sets `DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock`, so the image copy (skopeo's `docker-daemon:` transport) loads images into podman.
-- `scripts/local-setup.sh --packages-only` installs both, adds subuid/subgid ranges if they are missing, and enables the user `podman.socket`. No group or root daemon is needed.
+- `podman` and `podman-docker` come from the distro (`packages/arch.txt`). Rootless podman needs the setuid `newuidmap`, which Nix cannot provide on a non-NixOS system. `podman-docker` provides a `docker` command for manual use.
+- `home.nix` sets `DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock`. The `docker run` that `devenv container run` calls (from nixpkgs' `docker-client`) uses it.
+- The image copy uses skopeo's `docker-daemon:` transport. That transport ignores `DOCKER_HOST` and always uses `/var/run/docker.sock`, which `podman-docker` links to the rootful socket by default. So `/etc/tmpfiles.d/podman-docker.conf` points `/run/docker.sock` at the user's rootless socket instead.
+- `scripts/local-setup.sh --packages-only` installs both, adds subuid/subgid ranges if they are missing, enables the user `podman.socket`, and writes that tmpfiles override. No group or root daemon is needed.
 
 The nix2container inputs are set per project, not here. Run this once in each project:
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Set up THIS machine from the dotfiles repo:
 #   1. install system packages from packages/<distro>.txt with the distro package manager,
-#      then set up rootless podman (subuid/subgid, user podman.socket) if podman is installed
+#      then set up rootless podman (subuid/subgid, user podman.socket, /run/docker.sock
+#      link) if podman is installed
 #   2. install system/nix.conf as /etc/nix/nix.conf and restart nix-daemon
 #   3. home-manager switch --flake <repo>#<config>
 #
@@ -112,6 +113,28 @@ setup_podman() {
     info "enabling user podman.socket"
     run systemctl --user enable --now podman.socket
   fi
+  link_docker_sock "$user"
+}
+
+# podman-docker links /run/docker.sock to the rootful /run/podman/podman.sock, which is
+# not running. skopeo's docker-daemon: transport (used by `devenv container copy|run`)
+# ignores DOCKER_HOST and always dials /var/run/docker.sock, so point that link at the
+# user's rootless socket. A file of the same name in /etc/tmpfiles.d overrides
+# /usr/lib/tmpfiles.d/podman-docker.conf.
+link_docker_sock() {
+  local user="$1" dst=/etc/tmpfiles.d/podman-docker.conf tmp
+  local want="L+ /run/docker.sock - - - - /run/user/$(id -u "$user")/podman/podman.sock"
+  if [[ "$(cat "$dst" 2>/dev/null)" == "$want" ]]; then
+    info "$dst already links docker.sock to the rootless socket"
+  else
+    info "linking /run/docker.sock to the rootless podman socket via $dst"
+    tmp="$(mktemp)"
+    printf '%s\n' "$want" >"$tmp"
+    run sudo install -m 0644 "$tmp" "$dst"
+    rm -f "$tmp"
+  fi
+  # L+ replaces the symlink if it already exists; create it now instead of at next boot.
+  run sudo systemd-tmpfiles --create "$dst"
 }
 
 # ---------- 2. nix daemon config ----------
