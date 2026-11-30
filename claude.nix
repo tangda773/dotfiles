@@ -9,7 +9,6 @@
 #
 # Expected layout next to this file:
 #   claude/skills/gen-git-commit-msg/SKILL.md
-#   claude/skills/tuios-tml/SKILL.md
 {
   config,
   pkgs,
@@ -22,7 +21,6 @@ let
 
   # Verify output names with:
   #   nix flake show github:dmtrKovalenko/fff.nvim
-  # tuios itself (used by the tuios-tml skill) is installed in home.nix.
   fff-mcp = inputs.fff.packages.${system}.fff-mcp;
 in
 {
@@ -70,12 +68,10 @@ in
     };
 
     # Attribute-set form: each skill gets its own entry, so ~/.claude/skills
-    # itself stays a normal directory and `tuios integration install` can
-    # still add its skill there. (A plain path here would make the whole
-    # skills directory a read-only link.)
+    # itself stays a normal directory that other tools can still add to.
+    # (A plain path here would make the whole skills directory a read-only link.)
     skills = {
       gen-git-commit-msg = ./claude/skills/gen-git-commit-msg;
-      tuios-tml = ./claude/skills/tuios-tml;
     };
 
     mcpServers = {
@@ -93,9 +89,6 @@ in
     rules = {
       fff = ''
         For any file search or grep in the current git-indexed directory, use fff tools.
-      '';
-      tuios = ''
-        If $TUIOS_ENV is 1 and the task will produce test results, timings, counts or a comparison, invoke the tuios-tml skill before you start the task.
       '';
     };
   };

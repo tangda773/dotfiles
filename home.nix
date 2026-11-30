@@ -2,7 +2,6 @@
   config,
   pkgs,
   lib,
-  inputs,
   ...
 }:
 let
@@ -12,12 +11,6 @@ let
   alacritty-x11 = pkgs.writeShellScriptBin "alacritty" ''
     unset WAYLAND_DISPLAY
     exec /usr/bin/alacritty "$@"
-  '';
-  tuios = inputs.tuios.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  tuios-completions = pkgs.runCommand "tuios-completions" { } ''
-    export HOME=$TMPDIR
-    mkdir -p $out/share/zsh/site-functions
-    ${tuios}/bin/tuios completion zsh > $out/share/zsh/site-functions/_tuios
   '';
 in
 {
@@ -60,7 +53,6 @@ in
     fd
     jq
     lsd
-    zellij
     unzip
     p7zip
     wget
@@ -72,10 +64,8 @@ in
     go
     rustup
 
-    tuios
-    tuios-completions
-
     # network
+    mosh
     netcat-openbsd
     dnsutils # dig, nslookup
     nmap
@@ -178,6 +168,18 @@ in
     # Generated once with `starship preset bracketed-segments -o starship.toml`;
     # vendored to avoid import-from-derivation.
     settings = fromTOML (builtins.readFile ./starship.toml);
+  };
+
+  # Persistent shells without a multiplexer: `shpool attach <name>` (locally
+  # or over `mosh host -- shpool attach <name>`), detach with Ctrl-Space Ctrl-q (default).
+  # The daemon is socket-activated by the systemd user units below.
+  services.shpool = {
+    enable = true;
+    settings = {
+      motd = "never";
+      # starship owns the prompt; don't let shpool prepend to PS1.
+      prompt_prefix = "";
+    };
   };
 
   programs.direnv = {

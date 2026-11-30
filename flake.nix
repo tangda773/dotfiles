@@ -8,10 +8,6 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    tuios = {
-      url = "github:Gaurav-Gosain/tuios";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     fff = {
       url = "github:dmtrKovalenko/fff";
       inputs.nixpkgs.follows = "nixpkgs";
