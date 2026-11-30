@@ -22,6 +22,9 @@ qt6-multimedia-ffmpeg
 
 # Terminal: home.nix wraps /usr/bin/alacritty, so it must come from the distro
 alacritty
+# kitty itself comes from Nix (home.nix), but root only reads /usr/share/terminfo,
+# so sudo'd TUIs (e.g. `sudo systemctl edit`) need xterm-kitty installed here.
+kitty-terminfo
 
 # Input method
 fcitx5
