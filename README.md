@@ -130,6 +130,14 @@ systemctl --user unset-environment GTK_IM_MODULE QT_IM_MODULE SDL_IM_MODULE
 
 Alacritty comes from the distro (`/usr/bin/alacritty`); Home Manager only writes its config (`programs.alacritty.package = null`). A wrapper on `PATH` and the desktop entry both unset `WAYLAND_DISPLAY`, so Alacritty always runs under X11/XWayland.
 
+kitty comes from nixpkgs (`programs.kitty`), with the same font, padding and login shell as Alacritty, and runs natively on Wayland. Nix GL programs find the host's drivers through `targets.genericLinux.gpu` (on by default with `targets.genericLinux.enable`), which needs a one-time root setup that links `/run/opengl-driver`:
+
+```sh
+sudo non-nixos-gpu-setup
+```
+
+Run it again whenever `home-manager switch` warns that the GPU drivers need an update.
+
 ## Remote deploy vs. local setup
 
 | | `scripts/local-setup.sh` | `deploy` |

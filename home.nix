@@ -140,6 +140,25 @@ in
     };
   };
 
+  # kitty comes from nixpkgs; it finds the GPU through targets.genericLinux.gpu
+  # (run `sudo non-nixos-gpu-setup` once). Settings mirror alacritty above.
+  programs.kitty = {
+    enable = true;
+
+    font = {
+      name = "JetBrainsMono Nerd Font Mono";
+      size = 14;
+    };
+
+    settings = {
+      # alacritty padding is in px, kitty's in pt: 4.5pt ≈ 6px at 96 dpi.
+      window_padding_width = "4.5";
+      # Like alacritty's dynamic_padding: spread leftover space evenly.
+      placement_strategy = "center";
+      shell = "${pkgs.zsh}/bin/zsh -l";
+    };
+  };
+
   programs.git = {
     enable = true;
     settings = {
