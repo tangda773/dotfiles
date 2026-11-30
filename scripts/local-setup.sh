@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Set up THIS machine from the dotfiles repo:
-#   1. install system packages from packages/<distro>.txt with the distro package manager
+#   1. install system packages from packages/<distro>.txt with the distro package manager,
+#      then set up rootless podman (subuid/subgid, user podman.socket) if podman is installed
 #   2. install system/nix.conf as /etc/nix/nix.conf and restart nix-daemon
 #   3. home-manager switch --flake <repo>#<config>
 #
@@ -93,6 +94,26 @@ install_packages() {
   esac
 }
 
+# Rootless podman for `devenv container run`: give $USER subordinate IDs and start
+# the user podman.socket, which DOCKER_HOST (home.nix) points docker clients at.
+setup_podman() {
+  command -v podman >/dev/null || ((DRY_RUN)) || { info "skipping podman setup: podman not installed"; return 0; }
+  local user="${USER:-$(id -un)}"
+  if grep -q "^$user:" /etc/subuid 2>/dev/null && grep -q "^$user:" /etc/subgid 2>/dev/null; then
+    info "$user already has subuid/subgid ranges"
+  else
+    info "adding subuid/subgid ranges for $user"
+    run sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$user"
+    run podman system migrate
+  fi
+  if systemctl --user is-enabled --quiet podman.socket 2>/dev/null; then
+    info "user podman.socket is already enabled"
+  else
+    info "enabling user podman.socket"
+    run systemctl --user enable --now podman.socket
+  fi
+}
+
 # ---------- 2. nix daemon config ----------
 install_nix_conf() {
   local src="$REPO/system/nix.conf" dst=/etc/nix/nix.conf
@@ -126,7 +147,7 @@ switch_home() {
   fi
 }
 
-if ((DO_PACKAGES)); then install_packages; fi
+if ((DO_PACKAGES)); then install_packages; setup_podman; fi
 if ((DO_NIX)); then install_nix_conf; fi
 if ((DO_HOME)); then switch_home; fi
 info "done$( ((DRY_RUN)) && echo ' (dry run, nothing changed)')"

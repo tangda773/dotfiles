@@ -31,6 +31,8 @@ in
 
   home.sessionVariables = {
     EDITOR = "nvim";
+    # docker clients (devenv container, skopeo docker-daemon:) talk to rootless podman
+    DOCKER_HOST = "unix://$XDG_RUNTIME_DIR/podman/podman.sock";
   };
 
   home.sessionPath = [

@@ -26,6 +26,13 @@ alacritty
 # so sudo'd TUIs (e.g. `sudo systemctl edit`) need xterm-kitty installed here.
 kitty-terminfo
 
+# Rootless podman for `devenv container run` (https://devenv.sh/containers/).
+# From the distro because rootless needs the setuid newuidmap/newgidmap.
+# podman-docker provides the `docker` command devenv calls; home.nix points
+# DOCKER_HOST at the user podman.socket, which scripts/local-setup.sh enables.
+podman
+podman-docker
+
 # Input method
 fcitx5
 fcitx5-chewing
