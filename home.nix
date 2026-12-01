@@ -163,6 +163,18 @@ in
 
   programs.git = {
     enable = true;
+    # Global gitignore (~/.config/git/ignore). fd/rg honor it too, so fzf-lua's
+    # file picker skips these tool-generated hidden dirs in every repo.
+    ignores = [
+      ".cache/"
+      ".direnv/"
+      ".devenv/"
+      "__pycache__/"
+      ".mypy_cache/"
+      ".pytest_cache/"
+      ".ruff_cache/"
+      ".ccls-cache/"
+    ];
     settings = {
       # user.email is set per account in flake.nix
       user.name = "kuangtatang";

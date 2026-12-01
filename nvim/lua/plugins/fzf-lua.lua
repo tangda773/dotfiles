@@ -58,6 +58,9 @@ return {
     },
     files = {
       git_icons = true,
+      -- 保留 .gitignore、.envrc 這類有用的點檔;.cache/ 等工具快取目錄
+      -- 由 home.nix 的全域 gitignore(programs.git.ignores)排除,fd/rg 會自動遵守。
+      hidden = true,
     },
     grep = {
       rg_glob = true, -- live_grep 時可以直接打 `-- -g '*.lua'` 這種 glob 過濾
