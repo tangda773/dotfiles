@@ -300,6 +300,8 @@ in
       lua-language-server
       gopls
       nixd
+      pyright
+      ruff
       typescript-language-server
       typescript
       vscode-langservers-extracted
