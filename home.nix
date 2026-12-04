@@ -87,6 +87,9 @@ in
     psmisc # killall, pstree
     rsync
     zip
+
+    # documents
+    sioyek # keyboard-driven PDF viewer
   ];
 
   xdg.configFile."fontconfig/conf.d/60-symbols-fallback.conf".text = ''
