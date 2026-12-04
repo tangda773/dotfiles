@@ -113,6 +113,12 @@ in
       "check_for_updates_on_startup" = "0";
       "zoom_inc_factor" = "1.1";
 
+      # 視窗大小（niri 對 sioyek 設 default-column-width {}，由這裡決定寬度）
+      # 1920 寬、gaps 16 下約等於 0.65 / 0.35 的 column 比例
+      "single_main_window_size" = "1222 1006";
+      "main_window_size" = "1222 1006";
+      "helper_window_size" = "650 1006";
+
       # 閱讀輔助
       "visual_mark_color" = "0.3 0.3 0.3 0.15";
       "overview_size" = "0.6 0.5";
