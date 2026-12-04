@@ -129,6 +129,8 @@ in
       "screen_down" = "<C-d>";
       "screen_up" = "<C-u>";
       "toggle_custom_color" = "<f8>";
+      # fcitx5 下 `/' 會被吞掉，改用 gt + 符號跳 mark（如 gtt 跳到 mark t）
+      "goto_mark" = "gt";
     };
   };
 
