@@ -87,10 +87,44 @@ in
     psmisc # killall, pstree
     rsync
     zip
-
-    # documents
-    sioyek # keyboard-driven PDF viewer
   ];
+
+  # keyboard-driven PDF viewer
+  # 預設鍵位：p 建 portal、<Tab> 跳 portal、l 預覽引用、F smart jump、
+  #           <Backspace> 返回、<F12> 開第二視窗顯示 portal 目標
+  programs.sioyek = {
+    enable = true;
+
+    config = {
+      # 外觀
+      "startup_commands" = [ "toggle_custom_color" ];
+      "custom_background_color" = "0.12 0.12 0.15";
+      "custom_text_color" = "0.85 0.85 0.85";
+      "page_separator_width" = "4";
+      "page_separator_color" = "0.2 0.2 0.2";
+      "ui_font" = "JetBrainsMono Nerd Font";
+      "font_size" = "16";
+      "status_bar_font_size" = "14";
+
+      # 行為
+      "should_launch_new_window" = "1";
+      "super_fast_search" = "1";
+      "sort_bookmarks_by_location" = "1";
+      "check_for_updates_on_startup" = "0";
+      "zoom_inc_factor" = "1.1";
+
+      # 閱讀輔助
+      "visual_mark_color" = "0.3 0.3 0.3 0.15";
+      "overview_size" = "0.6 0.5";
+      "rerender_overview" = "1";
+    };
+
+    bindings = {
+      "screen_down" = "<C-d>";
+      "screen_up" = "<C-u>";
+      "toggle_custom_color" = "<f8>";
+    };
+  };
 
   xdg.configFile."fontconfig/conf.d/60-symbols-fallback.conf".text = ''
     <?xml version="1.0"?>
