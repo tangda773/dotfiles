@@ -338,6 +338,18 @@ window-rule {
     open-floating true
 }
 
+// sioyek：主視窗（標題為 PDF 檔名）+ F12 輔助視窗並排 (0.65 + 0.35)
+window-rule {
+    match app-id=r#"^sioyek$"#
+    default-column-width { proportion 0.65; }
+}
+
+// 輔助視窗標題固定為 "sioyek"；需放在上一條之後以覆蓋寬度
+window-rule {
+    match app-id=r#"^sioyek$"# title=r#"^sioyek$"#
+    default-column-width { proportion 0.35; }
+}
+
 // Example: block out two password managers from screen capture.
 // (This example rule is commented out with a "/-" in front.)
 /-window-rule {
